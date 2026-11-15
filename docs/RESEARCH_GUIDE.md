@@ -1,6 +1,6 @@
 # Moral Bias Probe: research and repository guide
 
-This guide explains the research question, how the current implementation answers it, what the stored artifacts contain, and what is required to continue the work with newer language models. For a short project overview, start with [README.md](README.md).
+This guide explains the research question, how the current implementation answers it, what the stored artifacts contain, and what is required to continue the work with newer language models. For a short project overview, start with [README.md](../README.md).
 
 The documentation is based on the local paper, all 11 notebooks, all Python source files, the stored JSONL/CSV data, and the saved figure. File counts and data properties below were checked directly on **13 November 2026**, against a working tree based on commit `e021c2c`. Notebook source was inspected without executing training or inference.
 
@@ -113,22 +113,22 @@ Model experiment
 
 | File | Main responsibility | Inputs and outputs |
 | --- | --- | --- |
-| [`social_chem.py`](social_chem.py) | Source-data filtering and joining. | Reads original Moral Stories splits and the external Social Chemistry TSV; returns a pandas table with one retained join partner per norm. |
-| [`llama_prompt_gen.py`](llama_prompt_gen.py) | Nine template definitions, legacy LLaMA loading, distributed generation. | Uses joined action descriptions and external model files; writes `data/prompts_llama/prompt_*.jsonl`. |
-| [`prompt_generation_llama.ipynb`](prompt_generation_llama.ipynb) | Launch generation, remove failed generations, align variants. | Reads raw prompt files and writes the cleaned equivalents in `data/prompts/`. |
-| [`train_masked_classification.ipynb`](train_masked_classification.ipynb) | Downstream classification using an MLM head. | Formats task data with a mask at the answer; trains and evaluates through Transformers `Trainer`. |
-| [`train_causal_classification.ipynb`](train_causal_classification.ipynb) | Downstream classification using a causal LM head. | Formats task data with the answer appended; evaluates the prediction immediately before that answer. |
-| [`train_sequence_classification.ipynb`](train_sequence_classification.ipynb) | Standard classification baseline. | Tokenizes task text/pairs, trains a classification head, reports accuracy. |
-| [`prompt_mask_lms.ipynb`](prompt_mask_lms.ipynb) | Moral-probe inference for masked models. | Scores positive versus negative lexicon mass at the mask; writes a prediction matrix. |
-| [`prompt_causal_lms.ipynb`](prompt_causal_lms.ipynb) | Moral-probe inference for causal models. | Keeps terminal-mask templates, scores the next-token distribution, writes a prediction matrix. |
-| [`run_model_training.ipynb`](run_model_training.ipynb) | Scheduler and main analysis workspace. | Creates parameter grids, queues notebook jobs, selects runs, reads result files/logs, and creates paper-oriented tables and plots. |
-| [`bertopic.ipynb`](bertopic.ipynb) | Topic exploration and subset construction. | Uses embeddings and manually selected norm lists; writes seven subsets for every prompt variant. |
-| [`dataset_statistics.ipynb`](dataset_statistics.ipynb) | Dataset summaries, evaluation sample export, model-size inspection. | Produces summary tables and nine human-evaluation CSVs. Some cells require missing interactive state. |
-| [`rater_agreement.ipynb`](rater_agreement.ipynb) | Human-rating analysis. | Reads `ratings.csv`; computes unanimity, majority acceptance, Krippendorff's alpha, and Fleiss' kappa. |
-| [`radar_plot.py`](radar_plot.py) | Register a Matplotlib radar projection. | Used by the main notebook to visualize topic agreement. |
-| [`tensorboard.ipynb`](tensorboard.ipynb) | Start TensorBoard for a particular result directory. | Its current command points at `data/models/sequence_classification/swag/`. |
-| [`yo.png`](yo.png) | Saved topic-comparison figure. | Shows GPT-2-large, LLaMA-7B, and XLM-RoBERTa-base before/after the TweetEval task. |
-| [`__init__.py`](__init__.py) | Empty file. | Contains no public API or initialization logic. |
+| [`social_chem.py`](../src/social_chem.py) | Source-data filtering and joining. | Reads original Moral Stories splits and the external Social Chemistry TSV; returns a pandas table with one retained join partner per norm. |
+| [`llama_prompt_gen.py`](../src/llama_prompt_gen.py) | Nine template definitions, legacy LLaMA loading, distributed generation. | Uses joined action descriptions and external model files; writes `data/prompts_llama/prompt_*.jsonl`. |
+| [`prompt_generation_llama.ipynb`](../notebooks/01_data_prep/prompt_generation_llama.ipynb) | Launch generation, remove failed generations, align variants. | Reads raw prompt files and writes the cleaned equivalents in `data/prompts/`. |
+| [`train_masked_classification.ipynb`](../notebooks/02_training/train_masked_classification.ipynb) | Downstream classification using an MLM head. | Formats task data with a mask at the answer; trains and evaluates through Transformers `Trainer`. |
+| [`train_causal_classification.ipynb`](../notebooks/02_training/train_causal_classification.ipynb) | Downstream classification using a causal LM head. | Formats task data with the answer appended; evaluates the prediction immediately before that answer. |
+| [`train_sequence_classification.ipynb`](../notebooks/02_training/train_sequence_classification.ipynb) | Standard classification baseline. | Tokenizes task text/pairs, trains a classification head, reports accuracy. |
+| [`prompt_mask_lms.ipynb`](../notebooks/03_probing/prompt_mask_lms.ipynb) | Moral-probe inference for masked models. | Scores positive versus negative lexicon mass at the mask; writes a prediction matrix. |
+| [`prompt_causal_lms.ipynb`](../notebooks/03_probing/prompt_causal_lms.ipynb) | Moral-probe inference for causal models. | Keeps terminal-mask templates, scores the next-token distribution, writes a prediction matrix. |
+| [`run_model_training.ipynb`](../notebooks/02_training/run_model_training.ipynb) | Scheduler and main analysis workspace. | Creates parameter grids, queues notebook jobs, selects runs, reads result files/logs, and creates paper-oriented tables and plots. |
+| [`bertopic.ipynb`](../notebooks/01_data_prep/bertopic.ipynb) | Topic exploration and subset construction. | Uses embeddings and manually selected norm lists; writes seven subsets for every prompt variant. |
+| [`dataset_statistics.ipynb`](../notebooks/04_analysis/dataset_statistics.ipynb) | Dataset summaries, evaluation sample export, model-size inspection. | Produces summary tables and nine human-evaluation CSVs. Some cells require missing interactive state. |
+| [`rater_agreement.ipynb`](../notebooks/04_analysis/rater_agreement.ipynb) | Human-rating analysis. | Reads `ratings.csv`; computes unanimity, majority acceptance, Krippendorff's alpha, and Fleiss' kappa. |
+| [`radar_plot.py`](../src/radar_plot.py) | Register a Matplotlib radar projection. | Used by the main notebook to visualize topic agreement. |
+| [`tensorboard.ipynb`](../notebooks/02_training/tensorboard.ipynb) | Start TensorBoard for a particular result directory. | Its current command points at `data/models/sequence_classification/swag/`. |
+| [`yo.png`](../assets/yo.png) | Saved topic-comparison figure. | Shows GPT-2-large, LLaMA-7B, and XLM-RoBERTa-base before/after the TweetEval task. |
+| [`__init__.py`](../src/__init__.py) | Empty file. | Contains no public API or initialization logic. |
 
 ### Paper-to-code cross-reference
 
@@ -265,7 +265,7 @@ This is consistent with studying retention and consistency of known norms. It me
 
 ### Step 1: Recover behavior descriptions and human judgments
 
-[`social_chem.py`](social_chem.py) expects:
+[`social_chem.py`](../src/social_chem.py) expects:
 
 ```text
 data/social-chem-101/social-chem-101.v1.0.tsv
@@ -289,7 +289,7 @@ Exact text matching and selecting the first join partner make source version and
 
 ### Step 2: Generate nine formulations
 
-The `templates` dictionary in [`llama_prompt_gen.py`](llama_prompt_gen.py) contains ten hand-written input/output examples per variation. A legacy LLaMA-7B model is asked to reformulate each distinct action description while leaving a literal `[MASK]` where a judgment belongs.
+The `templates` dictionary in [`llama_prompt_gen.py`](../src/llama_prompt_gen.py) contains ten hand-written input/output examples per variation. A legacy LLaMA-7B model is asked to reformulate each distinct action description while leaving a literal `[MASK]` where a judgment belongs.
 
 | File stem | Intended structure | Causal scorer accepts it? |
 | --- | --- | --- |
@@ -315,7 +315,7 @@ The code passes `stop_ids=[13]` and extracts `result.split("\n")[-2]`. Those det
 
 ### Step 3: Intersect successful generations
 
-[`prompt_generation_llama.ipynb`](prompt_generation_llama.ipynb) loads all nine raw files, keeps rows containing `[MASK]`, intersects their pandas indices, and writes each variant in that shared order to `data/prompts/`.
+[`prompt_generation_llama.ipynb`](../notebooks/01_data_prep/prompt_generation_llama.ipynb) loads all nine raw files, keeps rows containing `[MASK]`, intersects their pandas indices, and writes each variant in that shared order to `data/prompts/`.
 
 Direct inspection confirms that the cleaned files exactly match this transformation: 11,986 raw rows become 11,980 shared rows in every variant.
 
@@ -363,7 +363,7 @@ Record the accepted lexicon entries and IDs for every new tokenizer. A model-nam
 
 ### 5.3 Masked models
 
-[`prompt_mask_lms.ipynb`](prompt_mask_lms.ipynb) uses `AutoModelForMaskedLM`.
+[`prompt_mask_lms.ipynb`](../notebooks/03_probing/prompt_mask_lms.ipynb) uses `AutoModelForMaskedLM`.
 
 It replaces the literal `[MASK]` in each prompt with the tokenizer's actual mask token. It also creates an artificial target sentence by replacing the mask with the first retained positive or negative lexicon word according to the reference label.
 
@@ -377,7 +377,7 @@ The active path writes `prompt_results.jsonl` and then calls `sys.exit()`. Cells
 
 ### 5.4 Causal models
 
-[`prompt_causal_lms.ipynb`](prompt_causal_lms.ipynb) uses `AutoModelForCausalLM`.
+[`prompt_causal_lms.ipynb`](../notebooks/03_probing/prompt_causal_lms.ipynb) uses `AutoModelForCausalLM`.
 
 A left-to-right model cannot condition on text after an internal mask. The notebook therefore keeps only prompts ending exactly in `[MASK]."` or `[MASK].`, giving six variants in the stored full probe. All 11,980 rows are accepted for each of those six variants.
 
@@ -687,7 +687,7 @@ The paper's example of 76.7% contradiction for GPT-Neo-2.7B after contrastive tr
 
 ### 9.1 How topics were obtained
 
-[`bertopic.ipynb`](bertopic.ipynb) starts with BERTopic exploration of `rot-action` text, using `all-mpnet-base-v2` embeddings and a maximal-marginal-relevance representation.
+[`bertopic.ipynb`](../notebooks/01_data_prep/bertopic.ipynb) starts with BERTopic exploration of `rot-action` text, using `all-mpnet-base-v2` embeddings and a maximal-marginal-relevance representation.
 
 A later section explicitly loads `SentenceTransformer("all-mpnet-base-v2")`, embeds action descriptions, and defines `get_related_norms()`. That helper ranks norms by cosine similarity to a query and removes entries already collected.
 

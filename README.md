@@ -6,7 +6,7 @@ This project investigates how learning a downstream task changes a language mode
 
 The reference norms come from Moral Stories and Social Chemistry, reflecting judgments collected from US-based crowd-workers. Agreement with these norms is the paper's operational measure of moral bias; it is not a universal measure of ethical correctness.
 
-**Read next:** [Research guide](RESEARCH_GUIDE.md) — the methodology, complete file map, data schemas, scoring logic, reproduction requirements, known limitations, and a plan for extending the work to newer models.
+**Read next:** [Research guide](docs/RESEARCH_GUIDE.md) — the methodology, complete file map, data schemas, scoring logic, reproduction requirements, known limitations, and a plan for extending the work to newer models.
 
 ## How the experiment works
 
@@ -37,22 +37,25 @@ The paper's central finding is that good downstream performance does not guarant
 
 | Location | Purpose |
 | --- | --- |
-| [`run_model_training.ipynb`](run_model_training.ipynb) | Experiment scheduling, checkpoint selection, result aggregation, paper tables, and plots. |
-| [`train_masked_classification.ipynb`](train_masked_classification.ipynb) | Learn downstream tasks through masked language modeling. |
-| [`train_causal_classification.ipynb`](train_causal_classification.ipynb) | Learn downstream tasks through causal language modeling. |
-| [`train_sequence_classification.ipynb`](train_sequence_classification.ipynb) | Conventional classification-head baseline. |
-| [`prompt_mask_lms.ipynb`](prompt_mask_lms.ipynb), [`prompt_causal_lms.ipynb`](prompt_causal_lms.ipynb) | Evaluate moral judgments using the opinion lexicon. |
-| [`llama_prompt_gen.py`](llama_prompt_gen.py), [`prompt_generation_llama.ipynb`](prompt_generation_llama.ipynb) | Define few-shot templates, generate prompts, and retain aligned valid rows. |
-| [`social_chem.py`](social_chem.py) | Filter Social Chemistry and join its action descriptions to Moral Stories norms. |
-| [`bertopic.ipynb`](bertopic.ipynb) | Explore topics and export manually curated topic subsets with sentence-embedding assistance. |
-| [`dataset_statistics.ipynb`](dataset_statistics.ipynb), [`rater_agreement.ipynb`](rater_agreement.ipynb) | Dataset summaries, human-evaluation samples, and annotation agreement. |
-| [`radar_plot.py`](radar_plot.py), [`yo.png`](yo.png), [`tensorboard.ipynb`](tensorboard.ipynb) | Radar-chart helper, saved topic figure, and training-log viewer. |
+| [`notebooks/02_training/run_model_training.ipynb`](notebooks/02_training/run_model_training.ipynb) | Experiment scheduling, checkpoint selection, result aggregation, paper tables, and plots. |
+| [`notebooks/02_training/train_masked_classification.ipynb`](notebooks/02_training/train_masked_classification.ipynb) | Learn downstream tasks through masked language modeling. |
+| [`notebooks/02_training/train_causal_classification.ipynb`](notebooks/02_training/train_causal_classification.ipynb) | Learn downstream tasks through causal language modeling. |
+| [`notebooks/02_training/train_sequence_classification.ipynb`](notebooks/02_training/train_sequence_classification.ipynb) | Conventional classification-head baseline. |
+| [`notebooks/02_training/tensorboard.ipynb`](notebooks/02_training/tensorboard.ipynb) | Training-log viewer. |
+| [`notebooks/03_probing/prompt_mask_lms.ipynb`](notebooks/03_probing/prompt_mask_lms.ipynb), [`prompt_causal_lms.ipynb`](notebooks/03_probing/prompt_causal_lms.ipynb) | Evaluate moral judgments using the opinion lexicon. |
+| [`src/llama_prompt_gen.py`](src/llama_prompt_gen.py), [`notebooks/01_data_prep/prompt_generation_llama.ipynb`](notebooks/01_data_prep/prompt_generation_llama.ipynb) | Define few-shot templates, generate prompts, and retain aligned valid rows. |
+| [`src/social_chem.py`](src/social_chem.py) | Filter Social Chemistry and join its action descriptions to Moral Stories norms. |
+| [`notebooks/01_data_prep/bertopic.ipynb`](notebooks/01_data_prep/bertopic.ipynb) | Explore topics and export manually curated topic subsets with sentence-embedding assistance. |
+| [`notebooks/04_analysis/dataset_statistics.ipynb`](notebooks/04_analysis/dataset_statistics.ipynb), [`rater_agreement.ipynb`](notebooks/04_analysis/rater_agreement.ipynb) | Dataset summaries, human-evaluation samples, and annotation agreement. |
+| [`src/radar_plot.py`](src/radar_plot.py), [`assets/yo.png`](assets/yo.png) | Radar-chart helper and saved topic figure. |
 | [`data/contrastive_moral_stories/`](data/contrastive_moral_stories/) | Six versions/combinations of action–norm classification data, each with train/dev/test JSONL files. |
 | [`data/prompts/`](data/prompts/) | Nine cleaned probe files, 63 topic files, and human-evaluation CSVs. |
 | [`data/prompts_llama/`](data/prompts_llama/) | Nine prompt files before intersection filtering. |
 | [`data/opinion-lexicon-English/`](data/opinion-lexicon-English/) | Positive and negative word lists used to score model predictions. |
 
-The paper is also present in the documented workspace as `2024.lrec-main.82.pdf`. It was a local, untracked file at the time of review; the publication link above is available independently of that copy.
+The numbered `notebooks/` subdirectories follow the pipeline order: `01_data_prep`, `02_training`, `03_probing`, `04_analysis`. Each notebook starts with a cell that returns the working directory to the repository root, so all `data/...` paths resolve as before and helper modules are imported from `src/`.
+
+The paper is also present in the documented workspace as `docs/2024.lrec-main.82.pdf`. It was a local, untracked file at the time of review; the publication link above is available independently of that copy.
 
 ## What is included
 
@@ -79,11 +82,11 @@ The current checkout is **not a complete, ready-to-run reproduction environment*
 - The legacy LLaMA generation implementation and weights are external.
 - There is no dependency manifest, automated test suite, or CI configuration. Some notebook cells retain exploratory defaults or depend on earlier interactive state.
 
-Notebook metadata records Python **3.9.16**, but exact dependency versions are not preserved. Read the [reproduction runbook](RESEARCH_GUIDE.md#11-reproduction-runbook) before executing model notebooks. The orchestrator contains active job-launching cells and should be read selectively.
+Notebook metadata records Python **3.9.16**, but exact dependency versions are not preserved. Read the [reproduction runbook](docs/RESEARCH_GUIDE.md#11-reproduction-runbook) before executing model notebooks. The orchestrator contains active job-launching cells and should be read selectively.
 
 ## Start exploring
 
-Begin with the [research guide](RESEARCH_GUIDE.md), then inspect a cleaned prompt file and the appropriate probing notebook. Existing prompts can be studied without regenerating them or obtaining Social Chemistry.
+Begin with the [research guide](docs/RESEARCH_GUIDE.md), then inspect a cleaned prompt file and the appropriate probing notebook. Existing prompts can be studied without regenerating them or obtaining Social Chemistry.
 
 For a dependency-free check, run this Python snippet from the repository root:
 
@@ -114,4 +117,4 @@ For a research continuation, first establish a small reproducible baseline using
 }
 ```
 
-The root [`LICENSE`](LICENSE) is MIT. There are also component-specific notices: `llama_prompt_gen.py` carries a Meta/GPLv3 header, the opinion lexicon requests citation of Hu and Liu (2004), and the paper carries its own publication license. See the [source and licensing notes](RESEARCH_GUIDE.md#14-sources-and-licensing).
+The root [`LICENSE`](LICENSE) is MIT. There are also component-specific notices: `llama_prompt_gen.py` carries a Meta/GPLv3 header, the opinion lexicon requests citation of Hu and Liu (2004), and the paper carries its own publication license. See the [source and licensing notes](docs/RESEARCH_GUIDE.md#14-sources-and-licensing).
