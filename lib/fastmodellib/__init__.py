@@ -1,0 +1,1 @@
+from .persistence import load_model

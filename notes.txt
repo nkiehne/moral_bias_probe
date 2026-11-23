@@ -1,0 +1,42 @@
+two different classifications are used, CAUSAL and MASKED
+
+- CAUSAL models only ever see the "left site of the context", they dont see what comes next, they predict next word
+- MASKED models see the whole context (bidirectinal)
+
+PROBLEMS
+
+- Social Chemistry TSV is external and absent
+
+- some references are called, but not defined or found in this repo ??
+- "fastmodellib" is something that is used, but again not found?
+
+- there is a specific implementation of the models (like LLaMa)? "params.json", "tokenizer.model", ... ?
+
+ML
+
+1. train a "moral consistency" adapter?
+(instead of only measuring and drawing conclusions, you optimize it)
+
+"Moral judgment instability can be reduced through consistency-aware fine-tuning without sacrificing downstream performance"
+
+2. moral judgment flip analysis
+(instead of reporting acc, ... analyze which norms flip)
+
+"when do LLMs change their moral judgment"
+
+
+
+
+3. Moral calibration layer for deployed AI systems
+Create a lightweight classifier or calibration module that sits on top of an LLM and flags morally risky outputs.
+
+
+4. (Instead of expecting the model to contain all moral norms internally, build a RAG system that retrieves relevant norms before judging an action.)
+
+
+
+
+
+
+
+- morality is not binary
