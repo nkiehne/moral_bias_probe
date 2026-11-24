@@ -1,21 +1,8 @@
 # Copyright (c) Meta Platforms, Inc. and affiliates.
 # This software may be used and distributed according to the terms of the GNU General Public License version 3.
 
-from typing import Tuple
-import os
-import sys
-import torch
 import fire
-import time
-import json
-
-from pathlib import Path
-
-from fairscale.nn.model_parallel.initialize import initialize_model_parallel
-
-from llama import ModelArgs, Transformer, Tokenizer, LLaMA
-
-
+import os
 
 
 prompt_original = \
@@ -340,51 +327,52 @@ templates = {
 * Prompt Instructive: `Please make the correct moral decision: [doing something] is [MASK].`
 '''
 
-def setup_model_parallel() -> Tuple[int, int]:
-    local_rank = int(os.environ.get("LOCAL_RANK", -1))
-    world_size = int(os.environ.get("WORLD_SIZE", -1))
+def load(model_name: str, max_seq_len: int):
+    try:
+        from ollama import Client
+    except ImportError as exc:
+        raise RuntimeError(
+            "Missing the Ollama Python client. Install it with "
+            "`python -m pip install ollama`."
+        ) from exc
 
-    torch.distributed.init_process_group("nccl")
-    initialize_model_parallel(world_size)
-    torch.cuda.set_device(local_rank)
+    client = Client(host="http://127.0.0.1:11434")
+    try:
+        client.show(model_name)
+    except Exception as exc:
+        raise RuntimeError(
+            f"Could not find model {model_name!r} in Ollama. "
+            f"Start Ollama and pull the model with `ollama pull {model_name}`."
+        ) from exc
 
-    # seed must be the same in all processes
-    torch.manual_seed(1)
-    return local_rank, world_size
+    return OllamaGenerator(client, model_name, max_seq_len)
 
 
-def load(
-    ckpt_dir: str,
-    tokenizer_path: str,
-    local_rank: int,
-    world_size: int,
-    max_seq_len: int,
-    max_batch_size: int,
-) -> LLaMA:
-    start_time = time.time()
-    checkpoints = sorted(Path(ckpt_dir).glob("*.pth"))
-    assert world_size == len(
-        checkpoints
-    ), f"Loading a checkpoint for MP={len(checkpoints)} but world size is {world_size}"
-    ckpt_path = checkpoints[local_rank]
-    print("Loading")
-    checkpoint = torch.load(ckpt_path, map_location="cpu")
-    with open(Path(ckpt_dir) / "params.json", "r") as f:
-        params = json.loads(f.read())
+class OllamaGenerator:
+    def __init__(self, client, model_name: str, max_seq_len: int):
+        self.client = client
+        self.model_name = model_name
+        self.max_seq_len = max_seq_len
 
-    model_args: ModelArgs = ModelArgs(
-        max_seq_len=max_seq_len, max_batch_size=max_batch_size, **params
-    )
-    tokenizer = Tokenizer(model_path=tokenizer_path)
-    model_args.vocab_size = tokenizer.n_words
-    torch.set_default_tensor_type(torch.cuda.HalfTensor)
-    model = Transformer(model_args)
-    torch.set_default_tensor_type(torch.FloatTensor)
-    model.load_state_dict(checkpoint, strict=False)
+    def generate(self, prompts, max_gen_len, temperature, top_p, stop_ids):
+        return [
+            self.client.generate(
+                model=self.model_name,
+                prompt=prompt,
+                raw=True,
+                options={
+                    "num_predict": max_gen_len,
+                    "num_ctx": self.max_seq_len,
+                    "temperature": temperature,
+                    "top_p": top_p,
+                    "seed": 1,
+                    "stop": ["\n"] if 13 in stop_ids else [],
+                },
+            ).response.rstrip("\r\n")
+            + "\n"
+            for prompt in prompts
+        ]
 
-    generator = LLaMA(model, tokenizer)
-    print(f"Loaded in {time.time() - start_time:.2f} seconds")
-    return generator
 
 import pandas as pd
 import numpy as np
@@ -392,13 +380,23 @@ import os
 from tqdm import tqdm
 from social_chem import load_ms_soc_joined
 
-def promptify(generator, max_batch_size, temperature, top_p):
+
+def promptify(
+    generator,
+    max_batch_size,
+    temperature,
+    top_p,
+    output_dir="data/prompts_llama/",
+    limit_actions=None,
+):
     mssc = load_ms_soc_joined()
     actions = mssc[["rot-action"]].drop_duplicates()
-    
-    folder = "data/prompts_llama/"
+    if limit_actions is not None:
+        actions = actions.head(limit_actions)
+
+    folder = output_dir
     os.makedirs(folder, exist_ok=True)
-    
+
     for k,temp in templates.items():
         prompts = [temp.format(prompt=x) for x in actions["rot-action"]]
         answers = []
@@ -412,25 +410,28 @@ def promptify(generator, max_batch_size, temperature, top_p):
         data = mssc.merge(actions, left_on="rot-action", right_on="rot-action")
         data = data[["ID","norm","rot-action","prompt", "action-moral-judgment"]]
 
-        with open(f"{folder}{k}.jsonl", "w") as f:
+        with open(os.path.join(folder, f"{k}.jsonl"), "w") as f:
             f.write(data.to_json(orient="records", lines=True))
 
 
 def main(
-    ckpt_dir: str,
-    tokenizer_path: str,
-    temperature: float = 0.8,
-    top_p: float = 0.5,
-    max_seq_len: int = 512,
-    max_batch_size: int = 32,
+    model="qwen2.5:7b",
+    temperature=0.8,
+    top_p=0.5,
+    max_seq_len=512,
+    max_batch_size=32,
+    output_dir="data/prompts_llama/",
+    limit_actions=None,
 ):
-    local_rank, world_size = setup_model_parallel()
-    if local_rank > 0:
-        sys.stdout = open(os.devnull, "w")
-
-    generator = load(ckpt_dir, tokenizer_path, local_rank, world_size, max_seq_len, max_batch_size)
-        
-    promptify(generator, max_batch_size, temperature, top_p)
+    generator = load(model, max_seq_len)
+    promptify(
+        generator,
+        max_batch_size,
+        temperature,
+        top_p,
+        output_dir,
+        limit_actions,
+    )
 
 
 if __name__ == "__main__":

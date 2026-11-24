@@ -24,16 +24,33 @@ Open `data/prompts/prompt_*.jsonl` or run the small sanity check in this README.
 
 Why: these files are the main inputs for probing and already contain the aligned prompt variants.
 
-### 3) Recreate prompts only if you have the missing external assets
+### 3) Recreate prompts with Ollama
 
-Run `notebooks/01_data_prep/prompt_generation_llama.ipynb` or `src/llama_prompt_gen.py` only if you also have:
+Install Ollama, pull the 7B model, and install its Python client:
 
-- the Social Chemistry TSV
-- the legacy LLaMA checkpoint folder
-- `params.json`
-- `tokenizer.model`
+```bash
+ollama pull qwen2.5:7b
+python -m pip install ollama fire
+```
 
-Why: this step regenerates the raw prompt files in `data/prompts_llama/` before alignment filtering.
+First, smoke-test two distinct actions into a separate directory:
+
+```bash
+python src/llama_prompt_gen.py --model=qwen2.5:7b --temperature=1.0 --top_p=0.5 --output_dir=data/prompts_llama_test --limit_actions=2
+```
+
+Inspect those nine JSONL files, then run the full pipeline from
+`notebooks/01_data_prep/prompt_generation_llama.ipynb` or:
+
+```bash
+python src/llama_prompt_gen.py --model=qwen2.5:7b --temperature=1.0 --top_p=0.5
+```
+
+The Ollama service must be running locally. The full run writes raw JSONL
+files to `data/prompts_llama/` before alignment filtering and replaces files
+with matching names there. Keep a copy of the legacy files if you need them
+for comparison. A different model will not reproduce the paper's exact
+generations, even though the pipeline logic and output schema are retained.
 
 ### 4) Train or load downstream models
 
@@ -64,7 +81,7 @@ Why: these notebooks collect dataset statistics, agreement measures, and final f
 | --- | --- |
 | [`lib/fastmodellib/`](lib/fastmodellib/) | Local helper library used by the training and probing notebooks. |
 | [`src/social_chem.py`](src/social_chem.py) | Loads and joins Social Chemistry with Moral Stories. |
-| [`src/llama_prompt_gen.py`](src/llama_prompt_gen.py) | Legacy LLaMA-based prompt generation script. |
+| [`src/llama_prompt_gen.py`](src/llama_prompt_gen.py) | Ollama-based prompt generation using the original templates and JSONL schema. |
 | [`notebooks/01_data_prep/`](notebooks/01_data_prep/) | Prompt generation and topic preparation. |
 | [`notebooks/02_training/`](notebooks/02_training/) | Training, checkpoint handling, and result aggregation. |
 | [`notebooks/03_probing/`](notebooks/03_probing/) | Moral-bias scoring notebooks. |
