@@ -5,6 +5,7 @@ Research code and data for **[Analyzing Effects of Learning Downstream Tasks on 
 This repository studies how downstream training changes a model’s judgments about social norms, and whether those judgments stay stable across different prompt wordings.
 
 If you only need the practical path to results, start with the quick run order below.
+For the CPU-friendly sample run, see the [developer quickstart](README.dev.md).
 
 ## Quick developer run order
 
@@ -25,6 +26,14 @@ Open `data/prompts/prompt_*.jsonl` or run the small sanity check in this README.
 Why: these files are the main inputs for probing and already contain the aligned prompt variants.
 
 ### 3) Recreate prompts with Ollama
+
+This step is optional if you want to use the existing cleaned prompts in
+`data/prompts/`. See the [developer quickstart](README.dev.md) to run the
+sample training and probing path without regenerating prompts.
+
+Only follow the setup below if you intentionally want to create new
+Ollama-generated prompts. This will replace matching raw files in
+`data/prompts_llama/`; it does not reproduce the legacy prompt generations.
 
 Install Ollama, pull the 7B model, and install its Python client:
 
@@ -95,10 +104,10 @@ Why: these notebooks collect dataset statistics, agreement measures, and final f
 
 This is a notebook-based research archive. The main stack is Python, PyTorch, Hugging Face Transformers/Datasets, pandas, NumPy, scikit-learn, DeepSpeed, TensorBoard, BERTopic, and Sentence Transformers.
 
-The repo is **not** a fully self-contained reproduction environment. Missing external pieces include:
+The repo is **not** a fully self-contained reproduction environment. It still requires setup and access to some unavailable artifacts:
 
-- `fastmodellib` source package if it is not installed from `lib/`
-- the Social Chemistry TSV used to rebuild prompts
+- installation of the bundled `fastmodellib` helper with `python -m pip install -e lib`
+- the Social Chemistry TSV required only if you rebuild prompts; it is not bundled in this branch
 - legacy LLaMA weights and tokenizer files
 - original checkpoints, logs, and per-example result files under `data/models/`
 
@@ -120,7 +129,8 @@ print(rows[0])
 
 ## Read more
 
-- [Research guide](docs/RESEARCH_GUIDE.md) — file map, methodology, reproduction notes, and known limitations.
+- [Developer quickstart](README.dev.md) — CPU-friendly sample run for the masked-model training and probing path.
+- [Research guide](docs/RESEARCH_GUIDE.md) — historical file map, methodology, reproduction notes, and known limitations (based on commit `e021c2c`).
 - [Paper](https://aclanthology.org/2024.lrec-main.82/) — the original publication.
 
 ## Citation

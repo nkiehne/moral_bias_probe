@@ -1,3 +1,12 @@
 research_ideas.txt
 lib
 PLANS/*
+
+.idea/
+.env
+data/sample/
+/data/models/
+/data/modelsprompt_results.jsonl
+/data/social-chem-101/social-chem-101.v1.0.tsv
+__pycache__/
+*.pyc
