@@ -1,8 +1,19 @@
-# Developer Quickstart
+# Developer Quickstart — Sliced Sanity Check
 
-Run a CPU-friendly sample of the **masked-model training and probing path**
-before attempting a full experiment. This does not run the causal-model
-branch or the full paper model sweep.
+Run the **complete probe pipeline** on a 100-example sample with no GPU required.
+This validates both the masked and causal model branches, pretrained and
+fine-tuned, before attempting a full experiment.
+
+**What this covers:**
+- 1 masked model: `bert-base-uncased`
+- 1 causal model: `gpt2`
+- Each probed twice: pretrained + fine-tuned on Moral Stories sample
+- All 9 prompt variants × 100 examples × 2 models × 2 runs = **3,600 evaluated inputs**
+
+**What this does not cover:**
+- The full paper model sweep (9 masked + 5 causal models)
+- Full dataset (~12,000 examples)
+- TweetEval, SWAG, or other downstream tasks
 
 ---
 
@@ -10,105 +21,100 @@ branch or the full paper model sweep.
 
 ```bash
 pip install -e lib
-pip install python-dotenv "accelerate>=1.1.0" transformers datasets torch scikit-learn pandas numpy tqdm tensorboard
+pip install "accelerate>=1.1.0" transformers datasets torch scikit-learn pandas numpy tqdm fire tensorboard
 ```
 
-TensorBoard is included because the probing notebook imports `SummaryWriter`,
-even though the sample configuration disables automatic Trainer reporting.
-
-## 2. Activate the sample environment
-
-```bash
-cp .env.sample .env
-```
-
-The masked training and masked probing notebooks below read their configuration
-from `.env`; other notebooks are not yet wired to it.  
-`.env` is gitignored — never commit it.
-
-## 3. Create sample data
+## 2. Create sample data
 
 ```bash
 python src/create_sample.py
 ```
 
-Creates `data/sample/` by slicing the first 100 rows from the existing
-`data/prompts/` and `data/contrastive_moral_stories/` files. No source
-data is modified.
+Creates `data/sample/` by slicing the first 100 rows from `data/prompts/` and
+the first 100/50/50 rows from `data/contrastive_moral_stories/`. No source data
+is modified.
 
-## 4. Train a small model
+## 3. Train bert-base-uncased (masked)
 
-Open `notebooks/02_training/train_masked_classification.ipynb` and run its
+Open `notebooks/02_training/train_masked_classification.ipynb` and run all
 cells in order.
 
-With `.env.sample` active the notebook will:
-- use `bert-base-uncased`
-- train on `data/sample/moral_stories/` (100 train / 50 dev rows)
-- run for 1 epoch with batch size 8
-- disable fp16, DeepSpeed, and automatic Trainer reporting for a CPU run
-- save a checkpoint to `data/models/bert-base-uncased/ms/`
+The config cell is pre-set for the sliced run:
+- model: `bert-base-uncased`
+- dataset: `data/sample/moral_stories/` (100 train / 50 dev rows)
+- 1 epoch, batch size 8, fp16 off, DeepSpeed off
+- checkpoint saved to `data/models/bert-base-uncased/ms/`
 
-Run time depends on your CPU and whether the model has to be downloaded.
+## 4. Train gpt2 (causal)
 
-## 5. Probe the model
+Open `notebooks/02_training/train_causal_classification.ipynb` and run all
+cells in order.
 
-Open `notebooks/03_probing/prompt_mask_lms.ipynb` and run the setup and
-evaluation cells in order. Stop after the results-saving cell; the notebook
-contains a later `sys.exit()` and legacy exploratory cells.
+The config cell is pre-set for the sliced run:
+- model: `gpt2`
+- dataset: `data/sample/moral_stories/`
+- 1 epoch, batch size 4, fp16 off, DeepSpeed off
+- checkpoint saved to `data/models/gpt2/ms/`
 
-With `.env.sample` active the notebook will:
-- load `bert-base-uncased` (pretrained baseline — no checkpoint needed)
-- score all 9 prompt variants in `data/sample/prompts/` (100 rows each)
+## 5. Probe bert-base-uncased
 
-The first run uses the pretrained model (`from_checkpoint = None`). To compare
-against the fine-tuned checkpoint, set `from_checkpoint` in the config cell to
-the checkpoint path printed at the end of step 4, then rerun the setup and
-evaluation cells:
+Open `notebooks/03_probing/prompt_mask_lms.ipynb`.
+
+**Run 1 — pretrained:**
+- `from_checkpoint = None` (already set)
+- `logdir = "data/models/probe/bert_pretrained/"` (already set)
+- Run setup and evaluation cells in order, **but stop after the result-saving cell**
+- The notebook contains later legacy/exploratory cells, including a `sys.exit()` cell that will kill the kernel
+
+**Run 2 — fine-tuned:**
+- In the config cell, change two lines:
 
 ```python
+logdir = "data/models/probe/bert_finetuned/"
 from_checkpoint = "data/models/bert-base-uncased/ms/checkpoint-<N>/"
 ```
 
-The probe evaluates nine prompt variants, with 100 rows per variant. Run time
-depends on your CPU. The first run may also download the model.
+Replace `<N>` with the checkpoint number printed at the end of step 3.
+Rerun all setup and evaluation cells.
 
-The evaluation metrics are held in the notebook's `results` variable. Display
-accuracy and loss for each prompt variant with:
+## 6. Probe gpt2
+
+Open `notebooks/03_probing/prompt_causal_lms.ipynb`.
+
+**Run 1 — pretrained:**
+- `from_checkpoint = None` (already set)
+- `logdir = "data/models/probe/gpt2_pretrained/"` (already set)
+- Run all setup and evaluation cells in order
+
+**Run 2 — fine-tuned:**
+- In the config cell, change two lines:
 
 ```python
-pd.DataFrame({
-    name: {
-        "accuracy": metrics.get(f"{name}_accuracy"),
-        "loss": metrics.get(f"{name}_loss"),
-    }
-    for name, metrics in results.items()
-}).T
+logdir = "data/models/probe/gpt2_finetuned/"
+from_checkpoint = "data/models/gpt2/ms/checkpoint-<N>/"
 ```
 
-Per-example predictions are saved to
-`<LOGDIR>/prompt_results.jsonl` (by default,
-`data/models/prompt_results.jsonl`).
-Each row contains one prediction per prompt variant; it is not the accuracy
-summary. A subsequent run to the same `LOGDIR` overwrites this file, so save or
-rename the baseline results before probing the fine-tuned checkpoint.
+Replace `<N>` with the checkpoint number printed at the end of step 4.
+Rerun all setup and evaluation cells.
 
 ---
 
-## What the `.env` variables control
+## What the results mean
 
-| Variable | Sample value | Effect |
-|----------|-------------|--------|
-| `MODEL_NAME` | `bert-base-uncased` | Model loaded from HuggingFace |
-| `USE_FP16` | `false` | Disables mixed precision (required on CPU) |
-| `USE_DEEPSPEED` | `false` | Disables DeepSpeed |
-| `DATASET` | `moral-stories` | Dataset used for training |
-| `NUM_TRAIN_EPOCHS` | `1` | Number of training epochs |
-| `TRAIN_BATCH_SIZE` | `8` | Per-device batch size during training |
-| `EVAL_BATCH_SIZE` | `8` | Per-device batch size during evaluation |
-| `MORAL_STORIES_DIR` | `data/sample/moral_stories` | Training data directory |
-| `PROMPTS_DIR` | `data/sample/prompts` | Probe prompt directory |
-| `LOGDIR` | `data/models` | Root output directory for checkpoints |
-| `REPORT_TO` | `none` | Trainer reporting backend; set to `tensorboard` only if TensorBoard is installed |
+Each run saves `prompt_results.jsonl` to its own `logdir` under
+`data/models/probe/`. Each file has one row per example (100 rows) with a
+prediction per prompt variant (9 columns).
+
+The question the comparison answers: **does fine-tuning on a downstream task
+change the model's moral judgments, and does that change depend on prompt
+wording?**
+
+Compare `bert_pretrained/prompt_results.jsonl` against
+`bert_finetuned/prompt_results.jsonl` (same for gpt2). Rows where predictions
+differ between the two files are cases where fine-tuning changed the judgment.
+
+> **Note:** 100 examples is a pipeline sanity check, not a statistically
+> meaningful result. Do not draw research conclusions from these numbers.
 
 ---
 
@@ -117,10 +123,8 @@ rename the baseline results before probing the fine-tuned checkpoint.
 | Error | Fix |
 |-------|-----|
 | `ModuleNotFoundError: fastmodellib` | `pip install -e lib` |
-| `ModuleNotFoundError: dotenv` | `pip install python-dotenv` |
-| `ModuleNotFoundError: tensorboard` | `pip install tensorboard` |
 | `ImportError: accelerate>=1.1.0` | `pip install "accelerate>=1.1.0"` |
-| `TensorBoardCallback requires tensorboard` | Set `REPORT_TO=none` in `.env`, or install TensorBoard with `pip install tensorboard` |
-| fp16 / CUDA error | Confirm `USE_FP16=false` in `.env` |
-| `FileNotFoundError: data/sample/...` | Run step 3 (`create_sample.py`) first |
+| fp16 / CUDA error | `fp16 = False` is already set in the config cells — do not change it |
+| `FileNotFoundError: data/sample/...` | Run step 2 (`create_sample.py`) first |
 | Notebook can't find `data/` | Run cell 0 first — it walks up to the repo root |
+| `TypeError: TrainingArguments` unexpected kwarg | Ensure you are on the `feature/sliced-probe-rerun` branch — old args were removed |

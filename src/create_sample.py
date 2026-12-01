@@ -10,7 +10,6 @@ What it creates:
     data/sample/moral_stories/   first N / N//2 / N//2 rows of train/dev/test
 
 data/sample/ is gitignored.  Source data is never modified.
-After running, copy .env.sample -> .env to point the notebooks at data/sample/.
 """
 
 import fire
@@ -52,7 +51,6 @@ def create_sample(n: int = 100) -> None:
         print(f"  moral_stories/{split}.jsonl: {len(lines)} rows")
 
     print(f"\nDone. Sample data written to {root / 'data' / 'sample'}")
-    print("Next: cp .env.sample .env")
 
 
 if __name__ == "__main__":

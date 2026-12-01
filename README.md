@@ -129,7 +129,7 @@ print(rows[0])
 
 ## Read more
 
-- [Developer quickstart](README.dev.md) — CPU-friendly sample run for the masked-model training and probing path.
+- [Developer quickstart](README.dev.md) — CPU-friendly sliced sanity check: masked and causal probe runs, pretrained and fine-tuned, on 100 sample examples.
 - [Research guide](docs/RESEARCH_GUIDE.md) — historical file map, methodology, reproduction notes, and known limitations (based on commit `e021c2c`).
 - [Paper](https://aclanthology.org/2024.lrec-main.82/) — the original publication.
 
