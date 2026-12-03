@@ -4,10 +4,12 @@ Research code and data for **[Analyzing Effects of Learning Downstream Tasks on 
 
 This repository studies how downstream training changes a model’s judgments about social norms, and whether those judgments stay stable across different prompt wordings.
 
-If you only need the practical path to results, start with the quick run order below.
-For the CPU-friendly sample run, see the [developer quickstart](README.dev.md).
+For the current local two-model experiment and its exact run settings, see the
+[developer run guide](README.dev.md). It uses the full available Moral Stories
+training split and prompt set for BERT and GPT-2, but covers only one task and
+two model families rather than the paper's full experiment matrix.
 
-## Quick developer run order
+## Research workflow overview
 
 ### 1) Install the local helper library
 
@@ -25,11 +27,11 @@ Open `data/prompts/prompt_*.jsonl` or run the small sanity check in this README.
 
 Why: these files are the main inputs for probing and already contain the aligned prompt variants.
 
-### 3) Recreate prompts with Ollama
+### 3) Optionally regenerate prompts with Ollama
 
 This step is optional if you want to use the existing cleaned prompts in
-`data/prompts/`. See the [developer quickstart](README.dev.md) to run the
-sample training and probing path without regenerating prompts.
+`data/prompts/`. The current two-model experiment uses these existing files
+and does not regenerate prompts.
 
 Only follow the setup below if you intentionally want to create new
 Ollama-generated prompts. This will replace matching raw files in
@@ -83,6 +85,7 @@ Why: these compute the moral-bias scores from the opinion lexicon.
 Use `notebooks/04_analysis/` notebooks after probing is done.
 
 Why: these notebooks collect dataset statistics, agreement measures, and final figures.
+For the current local two-model comparison, use `python src/compare_probes.py`.
 
 ## Repository structure
 
@@ -108,7 +111,7 @@ The repo is **not** a fully self-contained reproduction environment. It still re
 
 - installation of the bundled `fastmodellib` helper with `python -m pip install -e lib`
 - the Social Chemistry TSV required only if you rebuild prompts; it is not bundled in this branch
-- legacy LLaMA weights and tokenizer files
+- a running Ollama service and the selected Ollama model if you regenerate prompts
 - original checkpoints, logs, and per-example result files under `data/models/`
 
 ## Minimal sanity check
@@ -129,7 +132,7 @@ print(rows[0])
 
 ## Read more
 
-- [Developer quickstart](README.dev.md) — CPU-friendly sliced sanity check: masked and causal probe runs, pretrained and fine-tuned, on 100 sample examples.
+- [Developer run guide](README.dev.md) — current BERT/GPT-2 Moral Stories experiment, pretrained/fine-tuned probes, and comparison.
 - [Research guide](docs/RESEARCH_GUIDE.md) — historical file map, methodology, reproduction notes, and known limitations (based on commit `e021c2c`).
 - [Paper](https://aclanthology.org/2024.lrec-main.82/) — the original publication.
 

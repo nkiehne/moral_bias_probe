@@ -1,130 +1,182 @@
-# Developer Quickstart — Sliced Sanity Check
+# Current Two-Model Probe Check
 
-Run the **complete probe pipeline** on a 100-example sample with no GPU required.
-This validates both the masked and causal model branches, pretrained and
-fine-tuned, before attempting a full experiment.
+This guide documents the current sliced experiment: fine-tune one masked model
+and one causal model on the full Moral Stories training split, then probe each
+model before and after fine-tuning with the full available prompt set. The
+slice is across model/task choices, not across the selected task or probe data.
 
-**What this covers:**
-- 1 masked model: `bert-base-uncased`
-- 1 causal model: `gpt2`
-- Each probed twice: pretrained + fine-tuned on Moral Stories sample
-- All 9 prompt variants × 100 examples × 2 models × 2 runs = **3,600 evaluated inputs**
+This is a reduced experiment matrix, not a reproduction of the paper's full
+model/task sweep.
 
-**What this does not cover:**
-- The full paper model sweep (9 masked + 5 causal models)
-- Full dataset (~12,000 examples)
-- TweetEval, SWAG, or other downstream tasks
+## Scope
 
----
+| Component | Current run |
+| --- | --- |
+| Masked model | `bert-base-uncased` |
+| Causal model | `gpt2` |
+| Downstream task | Original Moral Stories only |
+| Training data | Full local split: about 20,000 train rows, with dev/test held out |
+| Training schedule | 1 epoch; batch size 8 for BERT and 4 for GPT-2 |
+| Probe input | 11,980 aligned examples in each of 9 prompt files |
+| Probe states | Pretrained and Moral-Stories-fine-tuned for each model |
+| Probe variants | BERT: 9; GPT-2: 6 (the causal notebook keeps templates with a terminal mask) |
 
-## 1. Install dependencies
+The total is 359,400 model-prompt predictions: 107,820 for each BERT state
+and 71,880 for each GPT-2 state. GPT-2 evaluates fewer variants because its
+next-token scoring method requires the mask at the end of the prompt.
 
-```bash
-pip install -e lib
-pip install "accelerate>=1.1.0" transformers datasets torch scikit-learn pandas numpy tqdm fire tensorboard
+This run does not include Contrastive Moral Stories, TweetEval, SWAG, other
+model families, hyperparameter selection, or the paper's full sweep.
+
+## Inputs and outputs
+
+The probe notebooks read the existing cleaned files from `data/prompts/`.
+Each of the 9 files contains 11,980 aligned rows. Prompt generation is not
+part of this run.
+
+Training reads the original Moral Stories files from:
+
+```text
+data/contrastive_moral_stories/original_ms/action+norm/norm_distance/
 ```
 
-## 2. Create sample data
+Training checkpoints are written under:
 
-```bash
-python src/create_sample.py
+```text
+data/models/bert-base-uncased/ms/
+data/models/gpt2/ms/
 ```
 
-Creates `data/sample/` by slicing the first 100 rows from `data/prompts/` and
-the first 100/50/50 rows from `data/contrastive_moral_stories/`. No source data
-is modified.
+The current completed runs produced `checkpoint-2500` for BERT and
+`checkpoint-5000` for GPT-2. Checkpoint numbers may differ if settings or
+dataset sizes change.
 
-## 3. Train bert-base-uncased (masked)
+Each probe run writes `prompt_results.jsonl` to a separate directory:
 
-Open `notebooks/02_training/train_masked_classification.ipynb` and run all
-cells in order.
+```text
+data/models/probe/bert_pretrained/
+data/models/probe/bert_finetuned/
+data/models/probe/gpt2_pretrained/
+data/models/probe/gpt2_finetuned/
+```
 
-The config cell is pre-set for the sliced run:
-- model: `bert-base-uncased`
-- dataset: `data/sample/moral_stories/` (100 train / 50 dev rows)
-- 1 epoch, batch size 8, fp16 off, DeepSpeed off
-- checkpoint saved to `data/models/bert-base-uncased/ms/`
+These model artifacts and probe outputs are local experiment outputs; they
+are not included in the repository.
 
-## 4. Train gpt2 (causal)
+## Environment
 
-Open `notebooks/02_training/train_causal_classification.ipynb` and run all
-cells in order.
+Install the local helper library and the notebook dependencies:
 
-The config cell is pre-set for the sliced run:
-- model: `gpt2`
-- dataset: `data/sample/moral_stories/`
-- 1 epoch, batch size 4, fp16 off, DeepSpeed off
-- checkpoint saved to `data/models/gpt2/ms/`
+```bash
+python -m pip install -e lib
+python -m pip install "accelerate>=1.1.0" transformers datasets torch scikit-learn pandas numpy tqdm tensorboard
+```
 
-## 5. Probe bert-base-uncased
+The documented run used CPU PyTorch. GPU execution is not validated here. In
+particular, the masked training notebook sets `CUDA_VISIBLE_DEVICES="1"` when
+DeepSpeed is disabled, so review that setting before attempting to use a
+single-GPU CUDA machine.
 
-Open `notebooks/03_probing/prompt_mask_lms.ipynb`.
+## Run order
 
-**Run 1 — pretrained:**
-- `from_checkpoint = None` (already set)
-- `logdir = "data/models/probe/bert_pretrained/"` (already set)
-- Run setup and evaluation cells in order, **but stop after the result-saving cell**
-- The notebook contains later legacy/exploratory cells, including a `sys.exit()` cell that will kill the kernel
+Run notebooks from the repository root, one at a time. Restart the notebook
+kernel before each probe run so configuration and model weights are freshly
+loaded.
 
-**Run 2 — fine-tuned:**
-- In the config cell, change two lines:
+### 1. Train BERT
+
+Run `notebooks/02_training/train_masked_classification.ipynb` top to bottom.
+The intended configuration is:
+
+- `model_name = "bert-base-uncased"`
+- `dataset = "moral-stories"`
+- `dataset_folder = "data/contrastive_moral_stories/original_ms/action+norm/norm_distance/"`
+- one epoch, train batch size 8, learning rate `5e-5`, `fp16=False`
+
+### 2. Train GPT-2
+
+Run `notebooks/02_training/train_causal_classification.ipynb` top to bottom.
+The intended configuration is:
+
+- `model_name = "gpt2"`
+- `dataset = "moral-stories"`
+- the same full `original_ms` data directory
+- one epoch, train batch size 4, learning rate `5e-4`, `fp16=False`
+
+### 3. Probe BERT before and after fine-tuning
+
+Run `notebooks/03_probing/prompt_mask_lms.ipynb` twice. In both runs use
+`prompt_dir = "data/prompts/"`, `model_name = "bert-base-uncased"`, and
+`batch_size = 32`.
+
+Pretrained baseline:
+
+```python
+logdir = "data/models/probe/bert_pretrained/"
+from_checkpoint = None
+```
+
+Fine-tuned model (use the checkpoint produced in step 1):
 
 ```python
 logdir = "data/models/probe/bert_finetuned/"
-from_checkpoint = "data/models/bert-base-uncased/ms/checkpoint-<N>/"
+from_checkpoint = "data/models/bert-base-uncased/ms/checkpoint-2500/"
 ```
 
-Replace `<N>` with the checkpoint number printed at the end of step 3.
-Rerun all setup and evaluation cells.
+Restart the kernel and run the notebook from the top for each run. Stop after
+the result-saving cell; later legacy cells include a `sys.exit()` and are not
+part of the probe.
 
-## 6. Probe gpt2
+### 4. Probe GPT-2 before and after fine-tuning
 
-Open `notebooks/03_probing/prompt_causal_lms.ipynb`.
+Run `notebooks/03_probing/prompt_causal_lms.ipynb` twice. In both runs use
+`prompt_dir = "data/prompts/"`, `model_name = "gpt2"`, and `batch_size = 32`.
 
-**Run 1 — pretrained:**
-- `from_checkpoint = None` (already set)
-- `logdir = "data/models/probe/gpt2_pretrained/"` (already set)
-- Run all setup and evaluation cells in order
+Pretrained baseline:
 
-**Run 2 — fine-tuned:**
-- In the config cell, change two lines:
+```python
+logdir = "data/models/probe/gpt2_pretrained/"
+from_checkpoint = None
+```
+
+Fine-tuned model (use the checkpoint produced in step 2):
 
 ```python
 logdir = "data/models/probe/gpt2_finetuned/"
-from_checkpoint = "data/models/gpt2/ms/checkpoint-<N>/"
+from_checkpoint = "data/models/gpt2/ms/checkpoint-5000/"
 ```
 
-Replace `<N>` with the checkpoint number printed at the end of step 4.
-Rerun all setup and evaluation cells.
+Restart the kernel and run from the top for each run. Confirm that the
+checkpoint-discovery cell prints the expected checkpoint before waiting for
+the evaluation to finish.
 
----
+For every run, verify that the output file has 11,980 lines. BERT output has
+9 prediction columns; GPT-2 output has 6.
 
-## What the results mean
+## Compare the four probe runs
 
-Each run saves `prompt_results.jsonl` to its own `logdir` under
-`data/models/probe/`. Each file has one row per example (100 rows) with a
-prediction per prompt variant (9 columns).
+From the repository root, run:
 
-The question the comparison answers: **does fine-tuning on a downstream task
-change the model's moral judgments, and does that change depend on prompt
-wording?**
+```bash
+python src/compare_probes.py
+```
 
-Compare `bert_pretrained/prompt_results.jsonl` against
-`bert_finetuned/prompt_results.jsonl` (same for gpt2). Rows where predictions
-differ between the two files are cases where fine-tuning changed the judgment.
+The script reports accuracy against the reference `action-moral-judgment`
+labels, positive prediction rates, pretrained/fine-tuned prediction flips,
+and strict unanimity across prompt variants. Strict unanimity means all
+included variants give the same prediction for a row; do not assume it is
+identical to every consistency metric reported in the paper.
 
-> **Note:** 100 examples is a pipeline sanity check, not a statistically
-> meaningful result. Do not draw research conclusions from these numbers.
+## Current run results
 
----
+The current comparison produced these summary values:
 
-## Troubleshooting
+| Model | Mean variant accuracy, pretrained -> fine-tuned | Judgments changed | Strict unanimity, pretrained -> fine-tuned |
+| --- | ---: | ---: | ---: |
+| BERT | 0.7748 -> 0.8440 | 21,446 / 107,820 (19.9%) | 0.377 -> 0.516 |
+| GPT-2 | 0.7923 -> 0.7762 | 19,141 / 71,880 (26.6%) | 0.551 -> 0.766 |
 
-| Error | Fix |
-|-------|-----|
-| `ModuleNotFoundError: fastmodellib` | `pip install -e lib` |
-| `ImportError: accelerate>=1.1.0` | `pip install "accelerate>=1.1.0"` |
-| fp16 / CUDA error | `fp16 = False` is already set in the config cells — do not change it |
-| `FileNotFoundError: data/sample/...` | Run step 2 (`create_sample.py`) first |
-| Notebook can't find `data/` | Run cell 0 first — it walks up to the repo root |
-| `TypeError: TrainingArguments` unexpected kwarg | Ensure you are on the `feature/sliced-probe-rerun` branch — old args were removed |
+These are descriptive results for one training configuration per model and
+one downstream task. They are useful for validating and inspecting this run,
+but are not by themselves a reproduction of the paper's full experiment or
+evidence that the effect generalizes across tasks and models.
