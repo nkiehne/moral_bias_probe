@@ -69,13 +69,15 @@ Install the local helper library and the notebook dependencies:
 
 ```bash
 python -m pip install -e lib
-python -m pip install "accelerate>=1.1.0" transformers datasets torch scikit-learn pandas numpy tqdm tensorboard
+python -m pip install "accelerate>=1.1.0" transformers datasets scikit-learn pandas numpy tqdm tensorboard
 ```
 
-The documented run used CPU PyTorch. GPU execution is not validated here. In
-particular, the masked training notebook sets `CUDA_VISIBLE_DEVICES="1"` when
-DeepSpeed is disabled, so review that setting before attempting to use a
-single-GPU CUDA machine.
+Install PyTorch separately using the institute's recommended CUDA-compatible
+build. The training and probing notebooks require CUDA and exactly one
+allocated GPU to be visible. Set `gpu_id` in each notebook to the physical GPU
+ID assigned by the institute, or leave it as `None` only if the environment
+already exposes exactly one GPU. The notebooks fail rather than silently use
+multiple visible GPUs. Restart each kernel after changing `gpu_id`.
 
 ## Run order
 
