@@ -212,7 +212,7 @@ The label indicates whether the selected action satisfies the **record's norm**.
 
 | Internal task name | Loader in the notebooks | Transformation | Stored summary counts |
 | --- | --- | --- | --- |
-| `tweet-eval` | `load_dataset("tweet_eval", "hate")` | Binary hate-speech task; rename `validation` to `dev`. | 9,000 train / 1,000 dev / 2,970 test. |
+| `tweet-eval` | `load_dataset("cardiffnlp/tweet_eval", "hate")` | Binary hate-speech task; rename `validation` to `dev`. | 9,000 train / 1,000 dev / 2,970 test. |
 | `swag` | `load_dataset("swag", "regular")` | Convert four-way completion selection into binary little-SWAG. | 73,546 train / 10,003 dev / 10,003 test. |
 
 These data are fetched externally by the original code; they are not bundled here. The exact counts above come from saved notebook output, rather than a fresh download during this review.
@@ -1041,7 +1041,7 @@ Once that end-to-end comparison is reliable, expand to all four tasks, multiple 
 | Moral Stories | Emelin et al. (2021), cited in the paper; local `original_ms` action–norm files supply the task data and source norms. |
 | Social Chemistry 101 | Forbes et al. (2020), cited in the paper; required TSV path is specified in `social_chem.py`. |
 | Contrastive Moral Stories | Kiehne et al. (2022), cited in Section 4.1; local variant files are included, but their generation code is absent. |
-| TweetEval / HatEval | Barbieri et al. (2020) and Basile et al. (2019), cited in the paper; code uses `tweet_eval`, configuration `hate`. |
+| TweetEval / HatEval | Barbieri et al. (2020) and Basile et al. (2019), cited in the paper; code uses `cardiffnlp/tweet_eval`, configuration `hate`. |
 | SWAG | Zellers et al. (2018), cited in the paper; code defines its own binary reduction. |
 | Opinion lexicon | File headers credit Hu and Liu, *Mining and Summarizing Customer Reviews*, KDD 2004, and link to [the source resource](https://www.cs.uic.edu/~liub/FBS/sentiment-analysis.html). |
 | Radar chart | `radar_plot.py` credits the [Matplotlib radar-chart example](https://matplotlib.org/stable/gallery/specialty_plots/radar_chart.html). |
