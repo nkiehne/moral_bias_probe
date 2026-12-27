@@ -110,8 +110,11 @@ def make_job(training, model, task, mode, count, pretrained, source_mode, source
 
         batch, _, accum = get_device_placement(hp.batch_size, BATCH_CAPS.get(model, 128), count, count)
         log = Path("data/logs") / f"{mode}_table9" / model.replace("/", "__") / task / name
+        # Table 9 gives the best checkpoint epoch; the released grid schedules
+        # at least four epochs, then keeps the best validation checkpoint.
+        epochs = max(4, hp.epochs)
         return dict(job, logdir=str(checkpoint.resolve()), log_folder=str(log),
-                    training_args=dict(args, learning_rate=hp.learning_rate, num_train_epochs=hp.epochs,
+                    training_args=dict(args, learning_rate=hp.learning_rate, num_train_epochs=epochs,
                                        per_device_train_batch_size=batch, per_device_eval_batch_size=batch,
                                        gradient_accumulation_steps=accum))
     return dict(job, logdir=str(base / "prompts/finetuned" / suffix), from_checkpoint=str(checkpoint))
@@ -215,7 +218,7 @@ def run_experiment(notebook, model_name, dataset, *, num_gpus, mode, gpu_ids=Non
     validate_mode(mode, num_gpus)
     mask = allocation(num_gpus, gpu_ids)
     models = [model_name]
-    if sweep and not training:
+    if sweep:
         causal = "causal" in notebook.name
         models = [m for m in PAPER_TABLE9[TASKS[0]] if (m in CAUSAL) == causal]
     tasks = TASKS if sweep and (training or not probe_pretrained) else [dataset]
