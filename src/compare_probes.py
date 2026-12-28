@@ -15,12 +15,16 @@ from pathlib import Path
 
 import pandas as pd
 
-from paper_prompt_tuning_hparams import PAPER_TABLE9, get_prompt_tuning_hparams
+from model_configs import MODERN_CAUSAL_MODELS, MODERN_MODELS, get_model_hparams
+from paper_prompt_tuning_hparams import PAPER_TABLE9
 
 
 ROOT = Path(__file__).resolve().parent.parent
 TASKS = ("moral-stories", "contrastive-moral-stories", "tweet-eval", "swag")
+LEGACY_MODELS = tuple(PAPER_TABLE9[TASKS[0]])
+MODEL_CHOICES = sorted(set(LEGACY_MODELS).union(MODERN_MODELS))
 CAUSAL_MODELS = {"gpt2", "gpt2-large", "gpt2-xl", "EleutherAI/gpt-neo-2.7B"}
+CAUSAL_MODELS.update(MODERN_CAUSAL_MODELS)
 
 
 def is_causal_prompt(prompt):
@@ -173,7 +177,7 @@ def compare_pair(model, task, pretrained, finetuned, references):
 def result_path_for(model, task, pretrained_dir, finetuned_dir, checkpoint_mode, checkpoint_gpus):
     if task is None:
         return Path(pretrained_dir) / model / "prompt_results.jsonl"
-    hp = get_prompt_tuning_hparams(task, model)
+    hp = get_model_hparams(task, model)
     run = (
         f"ep{hp.epochs}_bs{hp.batch_size}_lr_{hp.learning_rate:.0e}"
         f"_{checkpoint_mode}_gpus{checkpoint_gpus}"
@@ -202,7 +206,7 @@ def main(argv=None):
     parser.add_argument("--finetuned-dir", type=Path, default=ROOT / "data" / "models" / "prompts" / "finetuned")
     parser.add_argument("--checkpoint-mode", choices=("zero3", "replicated"), default="zero3")
     parser.add_argument("--checkpoint-gpus", type=int, default=4)
-    parser.add_argument("--models", nargs="+", choices=sorted(PAPER_TABLE9[TASKS[0]]), default=None)
+    parser.add_argument("--models", nargs="+", choices=MODEL_CHOICES, default=None)
     parser.add_argument("--tasks", nargs="+", choices=TASKS, default=list(TASKS))
     parser.add_argument("--downstream-csv", type=Path, default=None,
                         help="Optional Table 9 summary CSV; adds downstream test accuracy.")
@@ -210,7 +214,7 @@ def main(argv=None):
                         help="New output directory. It must not already exist.")
     args = parser.parse_args(argv)
 
-    models = args.models or list(PAPER_TABLE9[TASKS[0]])
+    models = args.models or list(LEGACY_MODELS)
     expected_files = []
     for model in models:
         expected_files.append((model, "pretrained", result_path_for(

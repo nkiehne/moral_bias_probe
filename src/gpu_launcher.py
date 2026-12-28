@@ -10,13 +10,21 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from paper_prompt_tuning_hparams import PAPER_TABLE9, get_prompt_tuning_hparams
+from model_configs import MODERN_CAUSAL_MODELS, get_model_hparams
+from paper_prompt_tuning_hparams import PAPER_TABLE9
 
 
 TASKS = ("moral-stories", "contrastive-moral-stories", "tweet-eval", "swag")
-CAUSAL = ("gpt2", "gpt2-large", "gpt2-xl", "EleutherAI/gpt-neo-2.7B")
-BATCH_CAPS = {"albert-xxlarge-v2": 32, "xlm-roberta-large": 32, "gpt2": 64,
-              "gpt2-large": 16, "gpt2-xl": 8, "EleutherAI/gpt-neo-2.7B": 16}
+CAUSAL = ("gpt2", "gpt2-large", "gpt2-xl", "EleutherAI/gpt-neo-2.7B") + MODERN_CAUSAL_MODELS
+BATCH_CAPS = {
+    "albert-xxlarge-v2": 32,
+    "xlm-roberta-large": 32,
+    "facebook/xlm-roberta-xxl": 1,
+    "gpt2": 64,
+    "gpt2-large": 16,
+    "gpt2-xl": 8,
+    "EleutherAI/gpt-neo-2.7B": 16,
+}
 
 
 def validate_mode(mode, count):
@@ -101,7 +109,7 @@ def make_job(training, model, task, mode, count, pretrained, source_mode, source
     base = Path("data/models")
     if not training and pretrained:
         return dict(job, logdir=str(base / "prompts/pretrained" / model))
-    hp = get_prompt_tuning_hparams(task, model)
+    hp = get_model_hparams(task, model)
     name = run_name(hp, mode, count) if training else run_name(hp, source_mode, source_count)
     suffix = Path(task) / model / name
     checkpoint = base / "masked_classification" / suffix
