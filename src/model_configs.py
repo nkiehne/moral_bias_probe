@@ -6,14 +6,14 @@ from paper_prompt_tuning_hparams import get_prompt_tuning_hparams
 MODERN_MODEL_HPARAM_SOURCES = {
     "Qwen/Qwen3-8B-Base": "EleutherAI/gpt-neo-2.7B",
     "Qwen/Qwen3-14B-Base": "EleutherAI/gpt-neo-2.7B",
-    "facebook/xlm-roberta-xxl": "xlm-roberta-large",
+    "answerdotai/ModernBERT-large": "roberta-large",
 }
 MODERN_CAUSAL_MODELS = (
     "Qwen/Qwen3-8B-Base",
     "Qwen/Qwen3-14B-Base",
 )
 MODERN_MASKED_MODELS = (
-    "facebook/xlm-roberta-xxl",
+    "answerdotai/ModernBERT-large",
 )
 MODERN_MODELS = MODERN_CAUSAL_MODELS + MODERN_MASKED_MODELS
 

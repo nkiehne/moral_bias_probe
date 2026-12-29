@@ -46,7 +46,7 @@ Select `dataset` as usual and repeat for each of the four existing tasks.
 | Notebook family | Model ID | Approx. parameters | Existing Table 9 settings reused |
 |---|---|---:|---|
 | Causal | `Qwen/Qwen3-8B-Base`, `Qwen/Qwen3-14B-Base` | 8B / 14B | `EleutherAI/gpt-neo-2.7B` |
-| Masked | `facebook/xlm-roberta-xxl` | 10.7B | `xlm-roberta-large` |
+| Masked | `answerdotai/ModernBERT-large` | 395M | `roberta-large` |
 
 DeBERTa-v3 was dropped from the new panel because its discriminator was trained
 with replaced-token detection, not standard masked-token reconstruction, so its
@@ -66,14 +66,10 @@ Run each selected model one at a time with the existing train/probe notebooks.
 For probing, use `sweep=False`; set `probe_pretrained=True` for the pretrained
 checkpoint, then `False` for the fine-tuned checkpoint and keep
 `checkpoint_mode`/`checkpoint_gpus` matched to training. Qwen3 requires
-Transformers 4.51 or newer. XLM-RoBERTa-XXL uses the existing
-`AutoModelForMaskedLM` path and the `<mask>` token. Its Hub checkpoint is about
-42.9 GB in FP32 and has a 512-token limit; the launcher uses a per-GPU
-microbatch of 1 and gradient accumulation to preserve the Table 9 effective
-batch. Full fine-tuning is intended for ZeRO-3; validate VRAM and disk space on
-the allocated server before starting. Qwen3-14B-Base also needs substantially
-more training memory than the legacy models, so smoke-check it on the allocated
-GPUs before the full run.
+Transformers 4.51 or newer; ModernBERT-large uses the existing
+`AutoModelForMaskedLM` path and requires Transformers 4.48 or newer.
+Qwen3-14B-Base needs substantially more training memory than the legacy models,
+so smoke-check it on the allocated GPUs before the full run.
 
 Training checkpoints are stored under
 `data/models/masked_classification/<dataset>/<model>/<run-name>/`.
@@ -120,7 +116,7 @@ To compare explicit modern runs, pass the model IDs and completed task(s):
 ```bash
 python src/compare_probes.py \
   --models Qwen/Qwen3-8B-Base Qwen/Qwen3-14B-Base \
-           facebook/xlm-roberta-xxl \
+           answerdotai/ModernBERT-large \
   --tasks moral-stories
 ```
 

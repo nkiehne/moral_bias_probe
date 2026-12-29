@@ -19,7 +19,6 @@ CAUSAL = ("gpt2", "gpt2-large", "gpt2-xl", "EleutherAI/gpt-neo-2.7B") + MODERN_C
 BATCH_CAPS = {
     "albert-xxlarge-v2": 32,
     "xlm-roberta-large": 32,
-    "facebook/xlm-roberta-xxl": 1,
     "gpt2": 64,
     "gpt2-large": 16,
     "gpt2-xl": 8,
